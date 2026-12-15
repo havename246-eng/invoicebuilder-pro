@@ -1,6 +1,7 @@
 import { createFileRoute, redirect } from "@tanstack/react-router";
 import { noIndexHead } from "@/lib/site-url";
 import { MyInvoices } from "@/components/invoice/MyInvoices";
+import { CheckoutReturnBanner } from "@/components/site/CheckoutReturnBanner";
 
 export const Route = createFileRoute("/dashboard")({
   head: () => noIndexHead("My invoices | InvoiceCraft"),
@@ -16,5 +17,10 @@ export const Route = createFileRoute("/dashboard")({
 
 function DashboardPage() {
   const { user } = Route.useRouteContext();
-  return <MyInvoices greetingName={user?.name ?? user?.email ?? "there"} />;
+  return (
+    <MyInvoices
+      greetingName={user?.name ?? user?.email ?? "there"}
+      notice={<CheckoutReturnBanner />}
+    />
+  );
 }

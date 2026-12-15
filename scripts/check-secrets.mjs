@@ -21,6 +21,8 @@ const SECRET_PATTERNS = [
   ["AWS access key", /AKIA[0-9A-Z]{16}/],
   ["GitHub token", /gh[pousr]_[A-Za-z0-9]{36,}|github_pat_[A-Za-z0-9_]{40,}/],
   ["Stripe secret key", /sk_live_[A-Za-z0-9]{16,}/],
+  ["CutLuy API key", /ck_live_[A-Za-z0-9_-]{16,}/],
+  ["CutLuy secret", /CUTLUY_(?:API_KEY|WEBHOOK_SECRET)\s*=\s*["']?[^\s"'#]{8,}/],
   ["Slack token", /xox[baprs]-[A-Za-z0-9-]{10,}/],
 ];
 

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, useRouteContext } from "@tanstack/react-router";
-import { Check, ChevronDown, CloudUpload, Loader2, Palette, Pencil, Plus, Trash2, Upload } from "lucide-react";
+import { Check, ChevronDown, CloudUpload, Loader2, Lock, Palette, Pencil, Plus, Trash2, Upload } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -37,6 +37,7 @@ import {
   type LoadedProfile,
 } from "@/lib/google-drive";
 import { driveStatusFn } from "@/lib/drive-sync";
+import { useBrandingAccess, useBrandingTestFlag } from "@/lib/branding";
 
 const DEFAULT_FONT_VALUE = "__default__";
 
@@ -158,7 +159,10 @@ export function InvoiceForm({ data, onChange }: Props) {
   const removeItem = (id: string) =>
     onChange({ ...data, items: data.items.filter((i) => i.id !== id) });
 
-  const brandingUploads = useBrandingUploads();
+  // Paper colour is still unreleased behind the test switch; header and
+  // footer follow the Pro rules in lib/branding.ts.
+  const brandingUploads = useBrandingTestFlag();
+  const { uploads: bannerUploads } = useBrandingAccess();
 
   // Custom header/footer: enforce the BANNER limits before storing.
   const handleBanner = (key: "customHeader" | "customFooter", file: File) => {
@@ -338,20 +342,24 @@ export function InvoiceForm({ data, onChange }: Props) {
             )}
           </Field>
           <Field label="Custom header">
-            {brandingUploads ? (
+            {bannerUploads === "available" ? (
               <ImageUpload value={data.customHeader} onClear={() => update("customHeader", null)} onUpload={(f) => handleBanner("customHeader", f)} label="Upload header" />
+            ) : bannerUploads === "pro-only" ? (
+              <ProOnlyUpload value={data.customHeader} onClear={() => update("customHeader", null)} />
             ) : (
               <ComingSoonUpload value={data.customHeader} onClear={() => update("customHeader", null)} />
             )}
           </Field>
           <Field label="Custom footer">
-            {brandingUploads ? (
+            {bannerUploads === "available" ? (
               <ImageUpload value={data.customFooter} onClear={() => update("customFooter", null)} onUpload={(f) => handleBanner("customFooter", f)} label="Upload footer" />
+            ) : bannerUploads === "pro-only" ? (
+              <ProOnlyUpload value={data.customFooter} onClear={() => update("customFooter", null)} />
             ) : (
               <ComingSoonUpload value={data.customFooter} onClear={() => update("customFooter", null)} />
             )}
           </Field>
-          {brandingUploads && (
+          {bannerUploads === "available" && (
             <p className="text-xs text-muted-foreground sm:col-span-2">
               {BANNER.recommendedW} × {BANNER.recommendedH}px · PNG or JPG · max {BANNER.maxMB}MB
             </p>
@@ -871,29 +879,6 @@ function PaperColorPicker({
   );
 }
 
-const BRANDING_TEST_KEY = "invoicecraft:test-branding";
-
-/**
- * Paper colour and custom header/footer uploads are "Coming soon"
- * everywhere, local dev included. Unlock them for testing by visiting /builder?test=branding once
- * (remembered in this browser; ?test=off clears it). The preview and export already handle the images either way.
- */
-function useBrandingUploads() {
-  const [enabled, setEnabled] = useState(false);
-  useEffect(() => {
-    try {
-      const flag = new URLSearchParams(window.location.search).get("test");
-      if (flag === "branding") localStorage.setItem(BRANDING_TEST_KEY, "1");
-      if (flag === "off") localStorage.removeItem(BRANDING_TEST_KEY);
-      if (localStorage.getItem(BRANDING_TEST_KEY) === "1") setEnabled(true);
-      else if (flag === "off") setEnabled(false);
-    } catch {
-      /* storage blocked: stay "Coming soon" */
-    }
-  }, []);
-  return enabled;
-}
-
 // Placeholder for uploads that aren't available yet. If a value is already stored
 // (autosaved from an earlier session), keep showing it with a Remove button so the
 // user isn't stuck with an image they can no longer clear.
@@ -1113,6 +1098,38 @@ function ComingSoonUpload({ value, onClear }: { value: string | null; onClear: (
       <Upload className="h-4 w-4" />
       Coming soon
     </div>
+  );
+}
+
+// Header/footer upload for accounts without Pro, once Pro has launched. An
+// image saved earlier stays saved (and removable) but is left off the invoice
+// until the account has Pro.
+function ProOnlyUpload({ value, onClear }: { value: string | null; onClear: () => void }) {
+  if (value) {
+    return (
+      <div className="flex items-center gap-3">
+        <img src={value} alt="" className="h-14 w-14 rounded-lg border border-border object-cover opacity-60" />
+        <div className="flex flex-col gap-1">
+          <p className="text-xs text-muted-foreground">
+            Shows on your invoices with{" "}
+            <Link to="/" hash="pricing" className="font-medium text-blue-900 underline-offset-2 hover:underline">
+              Pro
+            </Link>
+          </p>
+          <Button variant="outline" size="sm" className="self-start" onClick={onClear}>Remove</Button>
+        </div>
+      </div>
+    );
+  }
+  return (
+    <Link
+      to="/"
+      hash="pricing"
+      className="flex h-14 w-full items-center justify-center gap-2 rounded-[6px] border border-dashed border-border bg-muted/40 text-sm text-muted-foreground transition-smooth hover:border-blue-900/40 hover:text-blue-900"
+    >
+      <Lock className="h-4 w-4" aria-hidden="true" />
+      Pro · Upgrade to add yours
+    </Link>
   );
 }
 

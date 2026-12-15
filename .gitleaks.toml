@@ -3,6 +3,13 @@
 [extend]
 useDefault = true
 
+# Gitleaks' default rules don't know CutLuy keys.
+[[rules]]
+id = "cutluy-api-key"
+description = "CutLuy live API key"
+regex = '''ck_live_[A-Za-z0-9_-]{16,}'''
+keywords = ["ck_live_"]
+
 [allowlist]
 description = "Intentionally public or placeholder values"
 paths = [

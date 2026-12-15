@@ -16,10 +16,13 @@ import {
 export function InvoicePreview({
   data,
   editing = false,
+  hideBrandFooter = false,
 }: {
   data: InvoiceData;
   /** The live builder preview: shows on-screen editing aids like the logo placeholder. */
   editing?: boolean;
+  /** Pro: no "Powered by InvoiceCraft" strip when no custom footer replaces it. */
+  hideBrandFooter?: boolean;
 }) {
   const { subtotal, tax, total } = calcTotals(data.items, data.taxRate);
   const theme = resolveTheme(data);
@@ -393,18 +396,20 @@ export function InvoicePreview({
             "Powered by InvoiceCraft" brand strip, otherwise that brand strip.
             The PDF export removes it from the capture and stamps it onto every
             page instead (see renderPDFBlob in lib/export.ts), keyed off this
-            data attribute. */}
-        <img
-          src={data.customFooter ?? footerBanner}
-          alt=""
-          data-brand-footer=""
-          onLoad={(e) => {
-            if (!data.customFooter) return;
-            const { naturalWidth: w, naturalHeight: h } = e.currentTarget;
-            if (w > 0) setFooterSize({ src: data.customFooter, aspect: h / w });
-          }}
-          style={{ position: "absolute", bottom: 0, left: 0, width: "100%", height: "auto", display: "block" }}
-        />
+            data attribute. Pro invoices with no custom footer have no strip. */}
+        {(data.customFooter || !hideBrandFooter) && (
+          <img
+            src={data.customFooter ?? footerBanner}
+            alt=""
+            data-brand-footer=""
+            onLoad={(e) => {
+              if (!data.customFooter) return;
+              const { naturalWidth: w, naturalHeight: h } = e.currentTarget;
+              if (w > 0) setFooterSize({ src: data.customFooter, aspect: h / w });
+            }}
+            style={{ position: "absolute", bottom: 0, left: 0, width: "100%", height: "auto", display: "block" }}
+          />
+        )}
         </div>
       </div>
     </div>

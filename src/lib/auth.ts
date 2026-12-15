@@ -22,7 +22,20 @@ export type AuthUser = {
   provider: string;
   emailConfirmed: boolean;
   createdAt: string | null;
+  /** When the account's paid Pro time ends (ISO 8601), past or future; null if never Pro. */
+  proUntil: string | null;
 };
+
+/** The `pro.until` claim that grantProForPayment (pro.server.ts) writes, as ISO 8601. */
+function proUntilOf(u: FirebaseUserRecord): string | null {
+  try {
+    const claims = JSON.parse(u.customAttributes ?? "{}") as { pro?: { until?: unknown } };
+    const until = claims.pro?.until;
+    return typeof until === "number" && until > 0 ? new Date(until * 1000).toISOString() : null;
+  } catch {
+    return null;
+  }
+}
 
 function toAuthUser(u: FirebaseUserRecord): AuthUser {
   const google = u.providerUserInfo?.find((p) => p.providerId === "google.com");
@@ -38,6 +51,7 @@ function toAuthUser(u: FirebaseUserRecord): AuthUser {
     provider: hasPassword || !google ? "email" : "google",
     emailConfirmed: Boolean(u.emailVerified),
     createdAt: Number.isFinite(createdMs) ? new Date(createdMs).toISOString() : null,
+    proUntil: proUntilOf(u),
   };
 }
 

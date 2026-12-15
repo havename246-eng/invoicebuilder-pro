@@ -376,11 +376,13 @@ export async function buildInvoiceFile(
   data: InvoiceData,
   kind: "png" | "pdf",
   onProgress?: OnProgress,
+  /** Pro, with no custom footer: no InvoiceCraft strip (see lib/branding.ts). */
+  opts?: { hideBrandFooter?: boolean },
 ): Promise<File> {
   const blob =
     kind === "png"
       ? await renderPNGBlob(el, data, onProgress)
-      : await renderPDFBlob(el, data, onProgress);
+      : await renderPDFBlob(el, data, onProgress, opts?.hideBrandFooter);
   onProgress?.(100);
   return new File([blob], invoiceFilename(data, kind), { type: blob.type });
 }
@@ -432,12 +434,17 @@ async function renderPDFBlob(
   el: HTMLElement,
   data: InvoiceData,
   onProgress?: OnProgress,
+  hideBrandFooter = false,
 ): Promise<Blob> {
   const bg = resolveTheme(data).bg;
   const paperSize = data.paperSize;
   // If the strip can't be rasterized, fall back to leaving it inside the sheet
-  // image rather than exporting an unbranded PDF.
-  const footer = await rasterizeFooter(data.customFooter, paperPxWidth(paperSize));
+  // image rather than exporting an unbranded PDF. With no strip at all (Pro,
+  // no custom footer), the preview didn't draw one either: nothing to stamp.
+  const footer =
+    data.customFooter || !hideBrandFooter
+      ? await rasterizeFooter(data.customFooter, paperPxWidth(paperSize))
+      : null;
   const dataUrl = await renderDataUrl(el, paperSize, bg, onProgress, {
     omitBrandFooter: !!footer,
   });

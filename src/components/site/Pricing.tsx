@@ -2,6 +2,8 @@ import { useState } from "react";
 import { Link, useRouteContext } from "@tanstack/react-router";
 import { Check } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { UpgradeButton } from "@/components/site/UpgradeButton";
+import { PRO_ENABLED, isProActive } from "@/lib/pro";
 import { cn } from "@/lib/utils";
 
 const freeFeatures = [
@@ -155,21 +157,30 @@ export function PricingSection() {
             </ul>
 
             <div className="mt-auto pt-8">
-              <Button
-                asChild
-                size="lg"
-                className="w-full rounded-full bg-blue-900 text-white hover:bg-blue-900/90"
-              >
-                {/* Upgrading starts with an account. Someone already signed in
-                    has no signup step left, so send them to their dashboard. */}
-                {user ? (
-                  <Link to="/dashboard">Upgrade to Pro</Link>
-                ) : (
-                  <Link to="/signup" search={{ redirect: "/dashboard" }}>
-                    Upgrade to Pro
-                  </Link>
-                )}
-              </Button>
+              {PRO_ENABLED ? (
+                <UpgradeButton
+                  plan={billing}
+                  className="w-full rounded-full bg-blue-900 text-white hover:bg-blue-900/90"
+                >
+                  {isProActive(user) ? "Extend Pro" : "Upgrade to Pro"}
+                </UpgradeButton>
+              ) : (
+                <Button
+                  asChild
+                  size="lg"
+                  className="w-full rounded-full bg-blue-900 text-white hover:bg-blue-900/90"
+                >
+                  {/* Before Pro launches (lib/pro.ts): upgrading starts with an
+                      account, and someone signed in goes to their dashboard. */}
+                  {user ? (
+                    <Link to="/dashboard">Upgrade to Pro</Link>
+                  ) : (
+                    <Link to="/signup" search={{ redirect: "/dashboard" }}>
+                      Upgrade to Pro
+                    </Link>
+                  )}
+                </Button>
+              )}
               <p className="mt-3 text-center text-xs text-muted-foreground">Cancel anytime.</p>
             </div>
           </div>

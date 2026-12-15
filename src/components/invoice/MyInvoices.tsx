@@ -101,7 +101,14 @@ type LoadState =
  * The signed-in home (/dashboard): the user's invoices, read from their own
  * Google Drive. Shows a Connect button when Drive isn't connected yet.
  */
-export function MyInvoices({ greetingName }: { greetingName: string }) {
+export function MyInvoices({
+  greetingName,
+  notice,
+}: {
+  greetingName: string;
+  /** Shown above the page heading, e.g. the result of a Pro checkout. */
+  notice?: React.ReactNode;
+}) {
   const navigate = useNavigate();
   const [state, setState] = useState<LoadState>({ kind: "loading" });
   const [search, setSearch] = useState("");
@@ -231,6 +238,7 @@ export function MyInvoices({ greetingName }: { greetingName: string }) {
       <SiteHeader variant="light" />
 
       <main className="container mx-auto max-w-5xl px-4 py-10 sm:px-6 sm:py-12">
+        {notice}
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
             <p className="eyebrow">Welcome, {greetingName}</p>

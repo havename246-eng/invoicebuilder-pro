@@ -33,7 +33,9 @@ import {
   getFirebaseAuth,
   startSession,
 } from "@/lib/firebase/client";
+import { UpgradeButton } from "@/components/site/UpgradeButton";
 import { signOutFn, type AuthUser } from "@/lib/auth";
+import { PRO_ENABLED, formatProUntil, isProActive } from "@/lib/pro";
 import { noIndexHead } from "@/lib/site-url";
 
 export const Route = createFileRoute("/account")({
@@ -412,6 +414,7 @@ function DetailsSection({ user }: { user: AuthUser }) {
     : "—";
 
   const providerLabel = user.provider === "google" ? "Google" : "Email and password";
+  const pro = isProActive(user);
 
   async function handleSignOut() {
     setSigningOut(true);
@@ -437,9 +440,40 @@ function DetailsSection({ user }: { user: AuthUser }) {
         </div>
         <div className="flex items-center justify-between gap-4">
           <dt className="text-muted-foreground">Plan</dt>
-          <dd className="font-medium text-foreground">Free</dd>
+          <dd className="text-right font-medium text-foreground">
+            {pro && user.proUntil ? (
+              <>Pro · until {formatProUntil(user.proUntil)}</>
+            ) : user.proUntil ? (
+              <>
+                Free{" "}
+                <span className="font-normal text-muted-foreground">
+                  (Pro ended {formatProUntil(user.proUntil)})
+                </span>
+              </>
+            ) : (
+              "Free"
+            )}
+          </dd>
         </div>
       </dl>
+
+      {PRO_ENABLED && (
+        <div className="mt-6 border-t border-border pt-6">
+          <p className="text-sm text-muted-foreground">
+            {pro
+              ? "Add more Pro time. It's added after your current end date."
+              : "Pro removes the InvoiceCraft label and adds your own header and footer."}
+          </p>
+          <div className="mt-4 flex flex-col gap-3 sm:flex-row">
+            <UpgradeButton plan="monthly" className="rounded-lg">
+              {pro ? "Add 1 month · $4.99" : "Pro monthly · $4.99"}
+            </UpgradeButton>
+            <UpgradeButton plan="yearly" className="rounded-lg">
+              {pro ? "Add 1 year · $39" : "Pro yearly · $39"}
+            </UpgradeButton>
+          </div>
+        </div>
+      )}
 
       <div className="mt-6 border-t border-border pt-6">
         <Button

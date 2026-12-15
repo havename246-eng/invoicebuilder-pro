@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Check, CloudUpload, Download, FileImage, FilePlus2, FileText, Loader2 } from "lucide-react";
 import gsap from "gsap";
 import { Button } from "@/components/ui/button";
@@ -39,6 +39,7 @@ import {
   type ShareFormat,
 } from "@/lib/shareToTelegram";
 import { trackEvent } from "@/lib/analytics";
+import { useBrandingAccess } from "@/lib/branding";
 import { absoluteUrl } from "@/lib/site-url";
 
 const BUILDER_URL = absoluteUrl("/builder");
@@ -81,6 +82,15 @@ function Builder() {
   const createdReportedRef = useRef(false);
   const [driveConnected, setDriveConnected] = useState(false);
   const [savingToDrive, setSavingToDrive] = useState(false);
+
+  // What the invoice may show (see lib/branding.ts). Without Pro, once Pro has
+  // launched, stored header/footer images stay saved but are left off the
+  // preview and every export; `data` itself, and what's saved, is unchanged.
+  const branding = useBrandingAccess();
+  const renderData = useMemo(
+    () => (branding.showCustomImages ? data : { ...data, customHeader: null, customFooter: null }),
+    [data, branding.showCustomImages],
+  );
 
   // Drive connected on this device? Then exports also save to it, and the
   // pill gets a manual "Save to Drive" button.
@@ -177,9 +187,11 @@ function Builder() {
     async (format: ShareFormat, onProgress?: (pct: number) => void): Promise<File> => {
       const el = document.getElementById("invoice-preview");
       if (!el) throw new Error("Preview not ready");
-      return buildInvoiceFile(el, data, format, onProgress);
+      return buildInvoiceFile(el, renderData, format, onProgress, {
+        hideBrandFooter: branding.hideBrandLabel,
+      });
     },
-    [data],
+    [renderData, branding.hideBrandLabel],
   );
 
   /**
@@ -423,7 +435,7 @@ function Builder() {
             <InvoiceForm data={data} onChange={handleInvoiceChange} />
           </div>
           <div className="min-w-0 lg:sticky lg:top-24">
-            <InvoicePreview data={data} editing />
+            <InvoicePreview data={renderData} hideBrandFooter={branding.hideBrandLabel} editing />
           </div>
         </div>
       </div>

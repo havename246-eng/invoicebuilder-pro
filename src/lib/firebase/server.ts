@@ -116,7 +116,26 @@ export type FirebaseUserRecord = {
   /** Seconds since epoch, as a string: sessions issued before this are revoked. */
   validSince?: string;
   providerUserInfo?: { providerId: string; photoUrl?: string; displayName?: string }[];
+  /** The account's custom claims, as a JSON string. Absent when none are set. */
+  customAttributes?: string;
 };
+
+/**
+ * Replaces the account's custom claims. Firebase caps them at 1000 bytes of
+ * JSON and copies them into every new ID token, so keep them small. Read them
+ * back through lookupUser: a session cookie carries the claims from when it
+ * was minted, which may be two weeks stale.
+ */
+export async function setCustomAttributes(
+  sa: ServiceAccount,
+  uid: string,
+  attributes: Record<string, unknown>,
+) {
+  await identityToolkit(sa, "accounts:update", {
+    localId: uid,
+    customAttributes: JSON.stringify(attributes),
+  });
+}
 
 /** The account's current record, or null if it no longer exists. */
 export async function lookupUser(sa: ServiceAccount, uid: string) {
