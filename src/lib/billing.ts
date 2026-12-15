@@ -1,5 +1,5 @@
 import { createServerFn } from "@tanstack/react-start";
-import { PRO_ENABLED } from "./pro";
+import { PRO_ENABLED, YEARLY_PLAN_ENABLED } from "./pro";
 import {
   isProPlan,
   paymentApplied,
@@ -31,6 +31,9 @@ export const startProCheckoutFn = createServerFn({ method: "POST" })
   .handler(async ({ data: plan }): Promise<CheckoutResult> => {
     // Hiding the button isn't enough: the endpoint is callable directly.
     if (!PRO_ENABLED) return { ok: false, error: "Pro isn't available yet." };
+    if (plan === "yearly" && !YEARLY_PLAN_ENABLED) {
+      return { ok: false, error: "The yearly plan isn't available yet." };
+    }
     if (!isSameOrigin()) return { ok: false, error: "Request blocked." };
     const account = await sessionAccount();
     if (!account) return { ok: false, error: "Sign in to upgrade to Pro." };

@@ -3,7 +3,7 @@ import { Link, useRouteContext } from "@tanstack/react-router";
 import { Check } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { UpgradeButton } from "@/components/site/UpgradeButton";
-import { PRO_ENABLED, isProActive } from "@/lib/pro";
+import { PRO_ENABLED, YEARLY_PLAN_ENABLED, isProActive } from "@/lib/pro";
 import { cn } from "@/lib/utils";
 
 const freeFeatures = [
@@ -25,7 +25,9 @@ const proFeatures = [
 
 export function PricingSection() {
   const { user } = useRouteContext({ from: "__root__" });
-  const [billing, setBilling] = useState<"monthly" | "yearly">("yearly");
+  const [billing, setBilling] = useState<"monthly" | "yearly">(
+    YEARLY_PLAN_ENABLED ? "yearly" : "monthly",
+  );
   const yearly = billing === "yearly";
 
   return (
@@ -57,13 +59,18 @@ export function PricingSection() {
             >
               Monthly
             </button>
+            {/* Kept in view while the yearly plan can't be bought
+                (YEARLY_PLAN_ENABLED in lib/pro.ts), just not selectable. */}
             <button
               type="button"
               onClick={() => setBilling("yearly")}
               aria-pressed={yearly}
+              disabled={!YEARLY_PLAN_ENABLED}
+              title={YEARLY_PLAN_ENABLED ? undefined : "Coming soon"}
               className={cn(
                 "flex items-center gap-2 rounded-full px-5 py-2 text-sm font-medium transition-smooth",
                 yearly ? "bg-blue-900 text-white" : "text-muted-foreground hover:text-foreground",
+                "disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:text-muted-foreground",
               )}
             >
               Yearly
@@ -129,9 +136,12 @@ export function PricingSection() {
                   {yearly ? "/ year" : "/ month"}
                 </span>
               </div>
-              <p className="mt-2 text-[13px] text-muted-foreground">
-                {yearly ? "That's about $3.25/mo — save 35%" : "Or $39/yr and save 35%"}
-              </p>
+              {/* Monthly's nudge towards yearly only while yearly can be bought. */}
+              {(yearly || YEARLY_PLAN_ENABLED) && (
+                <p className="mt-2 text-[13px] text-muted-foreground">
+                  {yearly ? "That's about $3.25/mo — save 35%" : "Or $39/yr and save 35%"}
+                </p>
+              )}
               {/* Price anchoring: frame the monthly cost as an everyday purchase
                   rather than a software subscription. Yearly works out to about
                   $3.25/mo, so it's "less than" rather than "about the same". */}

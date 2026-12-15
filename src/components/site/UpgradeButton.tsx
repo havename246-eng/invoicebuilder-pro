@@ -12,14 +12,17 @@ import { startProCheckoutFn, type ProPlan } from "@/lib/billing";
  * Disabled from the click until the page has left, so a double-click can't
  * start two payments (each one counts against the CutLuy quota). Signed-out
  * visitors are sent to sign up first, then to their account page to finish.
+ * `disabled` shows the button for a plan that can't be bought yet.
  */
 export function UpgradeButton({
   plan,
   className,
+  disabled = false,
   children,
 }: {
   plan: ProPlan;
   className?: string;
+  disabled?: boolean;
   children: ReactNode;
 }) {
   const { user } = useRouteContext({ from: "__root__" });
@@ -32,6 +35,14 @@ export function UpgradeButton({
     window.addEventListener("pageshow", onShow);
     return () => window.removeEventListener("pageshow", onShow);
   }, []);
+
+  if (disabled) {
+    return (
+      <Button type="button" size="lg" disabled className={className}>
+        {children}
+      </Button>
+    );
+  }
 
   if (!user) {
     return (

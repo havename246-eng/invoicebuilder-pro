@@ -35,7 +35,7 @@ import {
 } from "@/lib/firebase/client";
 import { UpgradeButton } from "@/components/site/UpgradeButton";
 import { signOutFn, type AuthUser } from "@/lib/auth";
-import { PRO_ENABLED, formatProUntil, isProActive } from "@/lib/pro";
+import { PRO_ENABLED, YEARLY_PLAN_ENABLED, formatProUntil, isProActive } from "@/lib/pro";
 import { noIndexHead } from "@/lib/site-url";
 
 export const Route = createFileRoute("/account")({
@@ -468,10 +468,13 @@ function DetailsSection({ user }: { user: AuthUser }) {
             <UpgradeButton plan="monthly" className="rounded-lg">
               {pro ? "Add 1 month · $4.99" : "Pro monthly · $4.99"}
             </UpgradeButton>
-            <UpgradeButton plan="yearly" className="rounded-lg">
+            <UpgradeButton plan="yearly" disabled={!YEARLY_PLAN_ENABLED} className="rounded-lg">
               {pro ? "Add 1 year · $39" : "Pro yearly · $39"}
             </UpgradeButton>
           </div>
+          {!YEARLY_PLAN_ENABLED && (
+            <p className="mt-2 text-xs text-muted-foreground">The yearly plan is coming soon.</p>
+          )}
         </div>
       )}
 
